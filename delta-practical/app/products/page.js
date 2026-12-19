@@ -193,20 +193,20 @@ function CategoryFilterDropdown({ categories, totalCount, value, onChange }) {
     const activeLabel = isActive ? value : 'All Categories';
 
     return (
-        <div ref={containerRef} className="relative shrink-0">
+        <div ref={containerRef} className="relative min-w-0 shrink-0">
             <button
                 type="button"
                 onClick={() => setOpen((prev) => !prev)}
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-label="Filter by category"
-                className={`inline-flex w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 sm:w-auto ${
+                className={`inline-flex w-full min-w-0 items-center justify-between gap-2 whitespace-nowrap rounded-xl border px-3 py-2.5 text-xs font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 sm:w-auto sm:gap-2.5 sm:px-3.5 sm:text-sm ${
                     isActive
                         ? 'border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-50'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
             >
-                <span className="flex items-center gap-2">
+                <span className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <svg
                         className={`h-4 w-4 shrink-0 ${
                             isActive ? 'text-blue-600' : 'text-slate-400'
@@ -221,7 +221,7 @@ function CategoryFilterDropdown({ categories, totalCount, value, onChange }) {
                         <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" />
                         <line x1="7" y1="7" x2="7.01" y2="7" />
                     </svg>
-                    <span className="max-w-[150px] truncate">{activeLabel}</span>
+                    <span className="truncate sm:max-w-[150px]">{activeLabel}</span>
                 </span>
                 <svg
                     className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 ${
@@ -242,7 +242,7 @@ function CategoryFilterDropdown({ categories, totalCount, value, onChange }) {
                 <div
                     role="listbox"
                     aria-label="Categories"
-                    className="absolute right-0 z-30 mt-2 w-60 origin-top-right rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-lg ring-1 ring-slate-900/5"
+                    className="absolute left-0 z-30 mt-2 w-60 origin-top-left rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-lg ring-1 ring-slate-900/5 sm:right-0 sm:left-auto sm:origin-top-right"
                 >
                     <button
                         type="button"
@@ -372,21 +372,28 @@ function PriceSortDropdown({ value, onChange }) {
         PRICE_SORT_OPTIONS[0];
     const isActive = value !== 'default';
 
+    const mobileLabel =
+        value === 'price-asc'
+            ? 'Low → High'
+            : value === 'price-desc'
+              ? 'High → Low'
+              : 'Sort Price';
+
     return (
-        <div ref={containerRef} className="relative shrink-0">
+        <div ref={containerRef} className="relative min-w-0 shrink-0">
             <button
                 type="button"
                 onClick={() => setOpen((prev) => !prev)}
                 aria-haspopup="listbox"
                 aria-expanded={open}
                 aria-label="Sort by price"
-                className={`inline-flex w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 sm:w-auto ${
+                className={`inline-flex w-full min-w-0 items-center justify-between gap-2 whitespace-nowrap rounded-xl border px-3 py-2.5 text-xs font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 sm:w-auto sm:gap-2.5 sm:px-3.5 sm:text-sm ${
                     isActive
                         ? 'border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-50'
                         : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
                 }`}
             >
-                <span className="flex items-center gap-2">
+                <span className="flex min-w-0 items-center gap-1.5 sm:gap-2">
                     <svg
                         className={`h-4 w-4 shrink-0 ${
                             isActive ? 'text-blue-600' : 'text-slate-400'
@@ -402,7 +409,8 @@ function PriceSortDropdown({ value, onChange }) {
                         <path d="M7 12h10" />
                         <path d="M10 18h4" />
                     </svg>
-                    <span>
+                    <span className="truncate sm:hidden">{mobileLabel}</span>
+                    <span className="hidden sm:inline">
                         {isActive ? currentOption.label : 'Sort by Price'}
                     </span>
                 </span>
@@ -759,9 +767,9 @@ export default function ProductsPage() {
 
     return (
         <main className="min-h-screen bg-slate-50 text-slate-900">
-            <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
+            <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
                 {/* Page Header */}
-                <header className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <header className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <h1 className="text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
                             Product Catalog
@@ -775,7 +783,7 @@ export default function ProductsPage() {
                         <button
                             type="button"
                             onClick={openAddModal}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:scale-[0.99]"
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 active:scale-[0.99] sm:w-auto"
                         >
                             <svg
                                 className="h-4 w-4"
@@ -839,30 +847,30 @@ export default function ProductsPage() {
                 )}
 
                 {/* Summary Metrics */}
-                <section className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+                <section className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5">
                         <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                             Total Products
                         </p>
-                        <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
+                        <p className="mt-1.5 text-xl font-bold tabular-nums text-slate-900 sm:mt-2 sm:text-2xl">
                             {loading ? '—' : stats.count}
                         </p>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+                    <div className="rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:p-5">
                         <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                             Categories
                         </p>
-                        <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
+                        <p className="mt-1.5 text-xl font-bold tabular-nums text-slate-900 sm:mt-2 sm:text-2xl">
                             {loading ? '—' : stats.categoryCount}
                         </p>
                     </div>
 
-                    <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-2xs">
+                    <div className="col-span-2 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-2xs sm:col-span-1 sm:p-5">
                         <p className="text-xs font-medium uppercase tracking-wider text-slate-500">
                             Average Price
                         </p>
-                        <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
+                        <p className="mt-1.5 text-xl font-bold tabular-nums text-slate-900 sm:mt-2 sm:text-2xl">
                             {loading ? '—' : formatINR(stats.avgPrice)}
                         </p>
                     </div>
@@ -900,9 +908,9 @@ export default function ProductsPage() {
 
                 {/* Product List Card */}
                 <section className="rounded-2xl border border-slate-200/80 bg-white shadow-2xs">
-                    {/* Search Toolbar */}
+                    {/* Search, Category & Price Sort Toolbar */}
                     <div className="border-b border-slate-200/80 p-4 sm:px-6">
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
                             <div className="relative flex-1">
                                 <svg
                                     className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-slate-400"
@@ -920,7 +928,7 @@ export default function ProductsPage() {
                                     type="text"
                                     value={searchQuery}
                                     onChange={(e) => setSearchQuery(e.target.value)}
-                                    placeholder="Search products by name or category..."
+                                    placeholder="Search products..."
                                     aria-label="Search products"
                                     className="w-full rounded-xl border border-slate-200 bg-slate-50/70 py-2.5 pr-10 pl-11 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-blue-500 focus:bg-white focus:ring-2 focus:ring-blue-500/15"
                                 />
@@ -945,32 +953,139 @@ export default function ProductsPage() {
                                 )}
                             </div>
 
-                            <CategoryFilterDropdown
-                                categories={categoryStats}
-                                totalCount={products.length}
-                                value={selectedCategory}
-                                onChange={setSelectedCategory}
-                            />
+                            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center sm:gap-3">
+                                <CategoryFilterDropdown
+                                    categories={categoryStats}
+                                    totalCount={products.length}
+                                    value={selectedCategory}
+                                    onChange={setSelectedCategory}
+                                />
 
-                            <PriceSortDropdown
-                                value={priceSort}
-                                onChange={setPriceSort}
-                            />
+                                <PriceSortDropdown
+                                    value={priceSort}
+                                    onChange={setPriceSort}
+                                />
 
-                            {!loading && hasActiveFilters && (
-                                <button
-                                    type="button"
-                                    onClick={clearFilters}
-                                    className="shrink-0 self-start rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:self-auto"
-                                >
-                                    Reset
-                                </button>
-                            )}
+                                {!loading && hasActiveFilters && (
+                                    <button
+                                        type="button"
+                                        onClick={clearFilters}
+                                        className="col-span-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-800 sm:col-span-1"
+                                    >
+                                        Reset
+                                    </button>
+                                )}
+                            </div>
                         </div>
                     </div>
 
-                    {/* Table */}
-                    <div className="overflow-x-auto">
+                    {/* Mobile Card List (<640px) */}
+                    <div className="divide-y divide-slate-100 sm:hidden">
+                        {loading ? (
+                            Array.from({ length: 4 }).map((_, idx) => (
+                                <div key={idx} className="animate-pulse p-4">
+                                    <div className="flex items-center justify-between gap-3">
+                                        <div className="flex items-center gap-3">
+                                            <div className="h-10 w-10 rounded-lg bg-slate-200/80" />
+                                            <div className="space-y-2">
+                                                <div className="h-4 w-32 rounded bg-slate-200/80" />
+                                                <div className="h-5 w-20 rounded-full bg-slate-200/80" />
+                                            </div>
+                                        </div>
+                                        <div className="h-4 w-16 rounded bg-slate-200/80" />
+                                    </div>
+                                </div>
+                            ))
+                        ) : filteredProducts.length > 0 ? (
+                            filteredProducts.map((product) => (
+                                <div
+                                    key={product.id}
+                                    className="flex items-center justify-between gap-3 p-4 transition-colors active:bg-slate-50"
+                                >
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-xs font-bold text-blue-700 ring-1 ring-inset ring-blue-600/10">
+                                            {product.name
+                                                ?.charAt(0)
+                                                ?.toUpperCase() || 'P'}
+                                        </div>
+                                        <div className="min-w-0">
+                                            <p className="line-clamp-2 text-sm font-medium leading-snug text-slate-900">
+                                                {product.name}
+                                            </p>
+                                            <span className="mt-1 inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 ring-1 ring-inset ring-slate-200/70">
+                                                {product.category}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex shrink-0 items-center gap-2">
+                                        <span className="text-sm font-semibold tabular-nums text-slate-900">
+                                            {formatINR(product.price)}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            onClick={() => {
+                                                setDeleteError('');
+                                                setProductToDelete(product);
+                                            }}
+                                            disabled={deletingId === product.id}
+                                            aria-label={`Delete ${product.name}`}
+                                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600 disabled:opacity-50"
+                                        >
+                                            <svg
+                                                className="h-4 w-4"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="1.9"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                            >
+                                                <polyline points="3 6 5 6 21 6" />
+                                                <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                                <path d="M10 11v6" />
+                                                <path d="M14 11v6" />
+                                                <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                            </svg>
+                                        </button>
+                                    </div>
+                                </div>
+                            ))
+                        ) : (
+                            <div className="px-4 py-12 text-center">
+                                <p className="text-sm font-semibold text-slate-900">
+                                    {hasActiveFilters
+                                        ? 'No matching products'
+                                        : 'No products yet'}
+                                </p>
+                                <p className="mt-1 text-xs text-slate-500">
+                                    {hasActiveFilters
+                                        ? 'Try adjusting your search query or category filter.'
+                                        : 'Get started by adding your first product to the catalog.'}
+                                </p>
+                                {hasActiveFilters ? (
+                                    <button
+                                        type="button"
+                                        onClick={clearFilters}
+                                        className="mt-4 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+                                    >
+                                        Clear filters
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={openAddModal}
+                                        className="mt-4 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-700"
+                                    >
+                                        + Add Product
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Tablet / Laptop / Desktop Table (>=640px) */}
+                    <div className="hidden overflow-x-auto sm:block">
                         <table className="w-full border-collapse text-left">
                             <thead>
                                 <tr className="border-b border-slate-200/80 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
@@ -1133,7 +1248,7 @@ export default function ProductsPage() {
                     />
 
                     {/* Modal Panel */}
-                    <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
+                    <div className="relative z-10 max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-xl">
                         <div className="flex items-center justify-between border-b border-slate-100 px-6 py-4">
                             <div>
                                 <h2
