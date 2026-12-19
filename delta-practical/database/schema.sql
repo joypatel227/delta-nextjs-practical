@@ -9,7 +9,7 @@ created_at TIMESTAMP NOT NULL DEFAULT NOW()
 INSERT INTO products (name, category, price) VALUES 
 ('Wireless Mouse', 'Accessories', 799.00), 
 ('Mechanical Keyboard', 'Accessories', 3499.00), 
-('27 inch Monitor', 'Displays', 15999.00);
+('27 inch Monitor', 'Displays', 15999.00),
 ('Wireless Headphones', 'Audio', 2499.00),
 ('USB-C Hub', 'Accessories', 1299.00),
 ('Gaming Laptop', 'Computers', 65999.00),

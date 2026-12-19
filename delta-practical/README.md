@@ -1,31 +1,39 @@
 # Mini Product Listing
 
-A simple product listing application built using Next.js, PostgreSQL, Tailwind CSS and Zustand.
+A product catalog and inventory management application built with **Next.js (App Router)**, **PostgreSQL**, **Tailwind CSS**, and **Zustand**.
 
-## Getting Started
+## Tech Stack & Database
 
-First, install the required dependencies:
+- **Frontend**: Next.js 16, React 19, Tailwind CSS, Zustand (`store/useProductStore.js`)
+- **Backend**: Next.js Route Handlers (`GET` / `POST /api/products`, `DELETE /api/products/[id]`)
+- **Database**: **PostgreSQL** (`pg` connection pool configured in `database/db.js` with schema and seed data in `database/schema.sql`)
 
-*bash*
-npm install
+## How to Run
 
-## Database Setup
+1. **Install dependencies**:
+   ```bash
+   npm install
+   ```
 
-1. Create a PostgreSQL database named `delta_products`.
-2. Run the SQL script available in the `database/schema.sql` file.
-3. Make sure the database connection details are correctly configured in `.env.local`.
+2. **Set up PostgreSQL**:
+   - Create a PostgreSQL database named `delta_products`.
+   - Run the table creation and seed script in `database/schema.sql`.
 
+3. **Configure environment variables**:
+   Create a `.env` file in the project root (`delta-practical/`) and add your PostgreSQL connection string:
+   ```env
+   DB_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/delta_products
+   ```
 
-Create a `.env` file in the root directory and add your PostgreSQL connection URL:
+4. **Start the development server**:
+   ```bash
+   npm run dev
+   ```
+   Open [http://localhost:3000](http://localhost:3000) (or [http://localhost:3000/products](http://localhost:3000/products)) in your browser.
 
-*env*
-DB_URL=postgresql://postgres:YOUR_PASSWORD@localhost:5432/delta_products
+## What I Would Improve With More Time
 
-
-Next, run the development server:
-
-*bash*
-npm run dev
-
-
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+- Add full edit/update (`PATCH /api/products/[id]`) support so existing product names, categories, and prices can be modified inline or via modal.
+- Move filtering, sorting, and pagination to the PostgreSQL query level (`LIMIT`/`OFFSET`, `ILIKE`, `ORDER BY`) to support large catalogs efficiently.
+- Introduce schema validation (e.g., Zod) shared between frontend forms and API routes, along with automated integration tests for the API endpoints.
+- Add user-facing category filter controls wired to `setSelectedCategory` in the Zustand store and toast undo support for deleted products.
