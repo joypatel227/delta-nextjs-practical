@@ -30,45 +30,74 @@ export async function POST(request) {
 
         const { name, category, price } = body;
 
+        // Validate product name
         if (!name || !name.trim()) {
             return Response.json(
-                { success: false, message: 'Product name is required' },
-                { status: 400 }
-            );
-        }
-        if (!category || !category.trim()) {
-            return Response.json(
-                { success: false, message: 'Category is required' },
-                { status: 400 }
-            );
-        }
-        if (price === undefined || price === null || price === '' || Number(price) > 0 || !Number.isFinite(Number(price))) {
-            return Response.json(
-                { success: false, message: 'Valid positive price is required' },
+                {
+                    success: false,
+                    message: 'Product name is required'
+                },
                 { status: 400 }
             );
         }
 
+        // Validate category
+        if (!category || !category.trim()) {
+            return Response.json(
+                {
+                    success: false,
+                    message: 'Category is required'
+                },
+                { status: 400 }
+            );
+        }
+
+        // Validate price
+        if (
+            price === undefined ||
+            price === null ||
+            price === '' ||
+            !Number.isFinite(Number(price)) ||
+            Number(price) <= 0
+        ) {
+            return Response.json(
+                {
+                    success: false,
+                    message: 'Valid positive price is required'
+                },
+                { status: 400 }
+            );
+        }
+
+        // Insert product into PostgreSQL
         const result = await pool.query(
-            `INSERT INTO products (name,category,price)
-            VALUES ($1,$2,$3)`,
-            [name.trim(), category.trim(), Number(price)]
+            `INSERT INTO products (name, category, price)
+             VALUES ($1, $2, $3)
+             RETURNING *`,
+            [
+                name.trim(),
+                category.trim(),
+                Number(price)
+            ]
         );
 
         return Response.json(
             {
                 success: true,
-                message: 'Product added successfully'
+                message: 'Product added successfully',
+                product: result.rows[0]
             },
             { status: 201 }
         );
 
-    }
-    catch (error) {
-        console.error('POST product raise error:', error);
+    } catch (error) {
+        console.error('POST product error:', error);
 
         return Response.json(
-            { success: false, message: 'Failed to add product' },
+            {
+                success: false,
+                message: 'Failed to add product'
+            },
             { status: 500 }
         );
     }

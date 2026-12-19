@@ -1,6 +1,6 @@
 import { Pool } from 'pg';
 
-const connection_url = process.env.db_url;
+const connection_url = process.env.DB_URL;
 
 if (!connection_url) {
     throw new Error("Database URL are not defined");
