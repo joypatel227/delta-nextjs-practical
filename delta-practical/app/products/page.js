@@ -9,6 +9,30 @@ const formatINR = (value) =>
         maximumFractionDigits: 2,
     })}`;
 
+// Deduplicate concurrent GET /api/products requests (e.g. React Strict Mode in dev)
+let inflightProductsPromise = null;
+
+async function getProductsRequest() {
+    if (!inflightProductsPromise) {
+        inflightProductsPromise = (async () => {
+            try {
+                const response = await fetch('/api/products');
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Failed to fetch products');
+                }
+
+                return data.products || [];
+            } finally {
+                inflightProductsPromise = null;
+            }
+        })();
+    }
+
+    return inflightProductsPromise;
+}
+
 function CategoryCombobox({ categories, value, onChange }) {
     const [open, setOpen] = useState(false);
     const containerRef = useRef(null);
@@ -138,6 +162,138 @@ function CategoryCombobox({ categories, value, onChange }) {
     );
 }
 
+const PRICE_SORT_OPTIONS = [
+    { value: 'default', label: 'Default' },
+    { value: 'price-asc', label: 'Price: Low to High' },
+    { value: 'price-desc', label: 'Price: High to Low' },
+];
+
+function PriceSortDropdown({ value, onChange }) {
+    const [open, setOpen] = useState(false);
+    const containerRef = useRef(null);
+
+    useEffect(() => {
+        if (!open) return;
+
+        const handleClickOutside = (e) => {
+            if (containerRef.current && !containerRef.current.contains(e.target)) {
+                setOpen(false);
+            }
+        };
+
+        const handleKeyDown = (e) => {
+            if (e.key === 'Escape') {
+                setOpen(false);
+            }
+        };
+
+        document.addEventListener('mousedown', handleClickOutside);
+        window.addEventListener('keydown', handleKeyDown);
+        return () => {
+            document.removeEventListener('mousedown', handleClickOutside);
+            window.removeEventListener('keydown', handleKeyDown);
+        };
+    }, [open]);
+
+    const currentOption =
+        PRICE_SORT_OPTIONS.find((opt) => opt.value === value) ||
+        PRICE_SORT_OPTIONS[0];
+    const isActive = value !== 'default';
+
+    return (
+        <div ref={containerRef} className="relative shrink-0">
+            <button
+                type="button"
+                onClick={() => setOpen((prev) => !prev)}
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                aria-label="Sort by price"
+                className={`inline-flex w-full items-center justify-between gap-2.5 rounded-xl border px-3.5 py-2.5 text-sm font-medium transition outline-none focus-visible:ring-2 focus-visible:ring-blue-500/20 sm:w-auto ${
+                    isActive
+                        ? 'border-blue-200 bg-blue-50/70 text-blue-700 hover:bg-blue-50'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                }`}
+            >
+                <span className="flex items-center gap-2">
+                    <svg
+                        className={`h-4 w-4 shrink-0 ${
+                            isActive ? 'text-blue-600' : 'text-slate-400'
+                        }`}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                    >
+                        <path d="M3 6h18" />
+                        <path d="M7 12h10" />
+                        <path d="M10 18h4" />
+                    </svg>
+                    <span>
+                        {isActive ? currentOption.label : 'Sort by Price'}
+                    </span>
+                </span>
+                <svg
+                    className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-150 ${
+                        open ? 'rotate-180' : ''
+                    }`}
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                >
+                    <polyline points="6 9 12 15 18 9" />
+                </svg>
+            </button>
+
+            {open && (
+                <div
+                    role="listbox"
+                    aria-label="Sort by price options"
+                    className="absolute right-0 z-30 mt-2 w-52 origin-top-right rounded-xl border border-slate-200/90 bg-white p-1.5 shadow-lg ring-1 ring-slate-900/5"
+                >
+                    {PRICE_SORT_OPTIONS.map((option) => {
+                        const isSelected = value === option.value;
+                        return (
+                            <button
+                                key={option.value}
+                                type="button"
+                                role="option"
+                                aria-selected={isSelected}
+                                onClick={() => {
+                                    onChange(option.value);
+                                    setOpen(false);
+                                }}
+                                className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm transition ${
+                                    isSelected
+                                        ? 'bg-blue-50 font-semibold text-blue-700'
+                                        : 'text-slate-700 hover:bg-slate-50'
+                                }`}
+                            >
+                                <span>{option.label}</span>
+                                {isSelected && (
+                                    <svg
+                                        className="h-4 w-4 shrink-0 text-blue-600"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        strokeWidth="2.2"
+                                    >
+                                        <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                )}
+                            </button>
+                        );
+                    })}
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function ProductsPage() {
     // Product list state
     const [products, setProducts] = useState([]);
@@ -150,6 +306,9 @@ export default function ProductsPage() {
     const setSearchQuery = useProductStore((state) => state.setSearchQuery);
     const resetFilters = useProductStore((state) => state.resetFilters);
 
+    // Price sort state
+    const [priceSort, setPriceSort] = useState('default');
+
     // Modal & form state
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [name, setName] = useState('');
@@ -158,27 +317,24 @@ export default function ProductsPage() {
     const [saving, setSaving] = useState(false);
     const [formError, setFormError] = useState('');
 
+    // Delete modal state
+    const [productToDelete, setProductToDelete] = useState(null);
+    const [deletingId, setDeletingId] = useState(null);
+    const [deleteError, setDeleteError] = useState('');
+
     // Toast feedback state
     const [toast, setToast] = useState(null); // { type: 'success' | 'warning', text: string }
 
     const nameInputRef = useRef(null);
 
-    // Fetch products from GET /api/products
-    const fetchProducts = useCallback(async ({ silent = false } = {}) => {
+    // Fetch products from GET /api/products (used by Retry)
+    const fetchProducts = useCallback(async () => {
         try {
-            if (!silent) {
-                setLoading(true);
-            }
+            setLoading(true);
             setFetchError('');
 
-            const response = await fetch('/api/products');
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message || 'Failed to fetch products');
-            }
-
-            setProducts(data.products || []);
+            const list = await getProductsRequest();
+            setProducts(list);
             return true;
         } catch (err) {
             setFetchError(err.message || 'Failed to fetch products');
@@ -193,15 +349,10 @@ export default function ProductsPage() {
 
         const loadInitialProducts = async () => {
             try {
-                const response = await fetch('/api/products');
-                const data = await response.json();
-
-                if (!response.ok) {
-                    throw new Error(data.message || 'Failed to fetch products');
-                }
+                const list = await getProductsRequest();
 
                 if (active) {
-                    setProducts(data.products || []);
+                    setProducts(list);
                     setFetchError('');
                 }
             } catch (err) {
@@ -269,11 +420,11 @@ export default function ProductsPage() {
         return Array.from(unique).sort((a, b) => a.localeCompare(b));
     }, [products]);
 
-    // Filtered product list (filters by both searchQuery and selectedCategory)
+    // Filtered & sorted product list (filters by both searchQuery and selectedCategory)
     const filteredProducts = useMemo(() => {
         const query = searchQuery.trim().toLowerCase();
 
-        return products.filter((product) => {
+        const list = products.filter((product) => {
             const matchesCategory =
                 selectedCategory === 'all' ||
                 product.category?.trim() === selectedCategory;
@@ -285,7 +436,16 @@ export default function ProductsPage() {
 
             return matchesCategory && matchesSearch;
         });
-    }, [products, searchQuery, selectedCategory]);
+
+        if (priceSort === 'price-asc') {
+            return [...list].sort((a, b) => Number(a.price) - Number(b.price));
+        }
+        if (priceSort === 'price-desc') {
+            return [...list].sort((a, b) => Number(b.price) - Number(a.price));
+        }
+
+        return list;
+    }, [products, searchQuery, selectedCategory, priceSort]);
 
     // Summary metrics
     const stats = useMemo(() => {
@@ -304,10 +464,13 @@ export default function ProductsPage() {
     }, [products, categories]);
 
     const hasActiveFilters =
-        searchQuery.trim() !== '' || selectedCategory !== 'all';
+        searchQuery.trim() !== '' ||
+        selectedCategory !== 'all' ||
+        priceSort !== 'default';
 
     const clearFilters = () => {
         resetFilters();
+        setPriceSort('default');
     };
 
     // POST /api/products
@@ -358,28 +521,54 @@ export default function ProductsPage() {
                 throw new Error(data.message || 'Failed to add product');
             }
 
+            if (data.product) {
+                setProducts((prev) => [...prev, data.product]);
+            }
+
             setName('');
             setCategory('');
             setPrice('');
             setIsAddModalOpen(false);
 
-            const refreshed = await fetchProducts({ silent: true });
-
-            setToast(
-                refreshed
-                    ? {
-                          type: 'success',
-                          text: `"${trimmedName}" was added to the catalog.`,
-                      }
-                    : {
-                          type: 'warning',
-                          text: 'Product saved, but the list could not be refreshed.',
-                      }
-            );
+            setToast({
+                type: 'success',
+                text: `"${trimmedName}" was added to the catalog.`,
+            });
         } catch (err) {
             setFormError(err.message || 'Failed to add product');
         } finally {
             setSaving(false);
+        }
+    };
+
+    // DELETE /api/products/[id]
+    const handleDelete = async () => {
+        if (!productToDelete) return;
+        const target = productToDelete;
+        setDeleteError('');
+
+        try {
+            setDeletingId(target.id);
+
+            const response = await fetch(`/api/products/${target.id}`, {
+                method: 'DELETE',
+            });
+            const data = await response.json();
+
+            if (!response.ok) {
+                throw new Error(data.message || 'Failed to delete product');
+            }
+
+            setProducts((prev) => prev.filter((p) => p.id !== target.id));
+            setProductToDelete(null);
+            setToast({
+                type: 'success',
+                text: `"${target.name}" was removed from the catalog.`,
+            });
+        } catch (err) {
+            setDeleteError(err.message || 'Failed to delete product');
+        } finally {
+            setDeletingId(null);
         }
     };
 
@@ -571,6 +760,11 @@ export default function ProductsPage() {
                                 )}
                             </div>
 
+                            <PriceSortDropdown
+                                value={priceSort}
+                                onChange={setPriceSort}
+                            />
+
                             {!loading && hasActiveFilters && (
                                 <button
                                     type="button"
@@ -591,6 +785,7 @@ export default function ProductsPage() {
                                     <th className="px-6 py-3.5">Product</th>
                                     <th className="px-6 py-3.5">Category</th>
                                     <th className="px-6 py-3.5 text-right">Price</th>
+                                    <th className="px-6 py-3.5 text-right">Actions</th>
                                 </tr>
                             </thead>
 
@@ -609,6 +804,9 @@ export default function ProductsPage() {
                                             </td>
                                             <td className="px-6 py-4 text-right">
                                                 <div className="ml-auto h-4 w-20 rounded bg-slate-200/80" />
+                                            </td>
+                                            <td className="px-6 py-4 text-right">
+                                                <div className="ml-auto h-8 w-8 rounded-lg bg-slate-200/80" />
                                             </td>
                                         </tr>
                                     ))
@@ -640,11 +838,41 @@ export default function ProductsPage() {
                                             <td className="px-6 py-4 text-right font-semibold tabular-nums text-slate-900">
                                                 {formatINR(product.price)}
                                             </td>
+
+                                            <td className="px-6 py-4 text-right">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setDeleteError('');
+                                                        setProductToDelete(product);
+                                                    }}
+                                                    disabled={deletingId === product.id}
+                                                    aria-label={`Delete ${product.name}`}
+                                                    title="Delete product"
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-red-50 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                                >
+                                                    <svg
+                                                        className="h-4 w-4"
+                                                        viewBox="0 0 24 24"
+                                                        fill="none"
+                                                        stroke="currentColor"
+                                                        strokeWidth="1.9"
+                                                        strokeLinecap="round"
+                                                        strokeLinejoin="round"
+                                                    >
+                                                        <polyline points="3 6 5 6 21 6" />
+                                                        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                                        <path d="M10 11v6" />
+                                                        <path d="M14 11v6" />
+                                                        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                                    </svg>
+                                                </button>
+                                            </td>
                                         </tr>
                                     ))
                                 ) : (
                                     <tr>
-                                        <td colSpan="3" className="px-6 py-14 text-center">
+                                        <td colSpan="4" className="px-6 py-14 text-center">
                                             <div className="mx-auto flex max-w-sm flex-col items-center">
                                                 <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
                                                     <svg
@@ -826,6 +1054,94 @@ export default function ProductsPage() {
                                 </button>
                             </div>
                         </form>
+                    </div>
+                </div>
+            )}
+
+            {/* Delete Confirmation Modal */}
+            {productToDelete && (
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="delete-product-title"
+                    className="fixed inset-0 z-50 flex items-center justify-center p-4"
+                >
+                    <div
+                        className="fixed inset-0 bg-slate-900/50 backdrop-blur-[2px] transition-opacity"
+                        onClick={() => {
+                            if (!deletingId) {
+                                setProductToDelete(null);
+                                setDeleteError('');
+                            }
+                        }}
+                    />
+
+                    <div className="relative z-10 w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+                        <div className="flex items-start gap-3.5">
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                                <svg
+                                    className="h-5 w-5"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    strokeWidth="2"
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                >
+                                    <polyline points="3 6 5 6 21 6" />
+                                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+                                    <path d="M10 11v6" />
+                                    <path d="M14 11v6" />
+                                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
+                                </svg>
+                            </div>
+                            <div>
+                                <h2
+                                    id="delete-product-title"
+                                    className="text-base font-semibold text-slate-900"
+                                >
+                                    Delete Product
+                                </h2>
+                                <p className="mt-1 text-sm text-slate-500">
+                                    Are you sure you want to delete{' '}
+                                    <span className="font-medium text-slate-800">
+                                        {productToDelete.name}
+                                    </span>
+                                    ? This action cannot be undone.
+                                </p>
+                            </div>
+                        </div>
+
+                        {deleteError && (
+                            <div
+                                role="alert"
+                                className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-800"
+                            >
+                                {deleteError}
+                            </div>
+                        )}
+
+                        <div className="mt-6 flex items-center justify-end gap-3">
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    setProductToDelete(null);
+                                    setDeleteError('');
+                                }}
+                                disabled={Boolean(deletingId)}
+                                className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleDelete}
+                                disabled={Boolean(deletingId)}
+                                className="rounded-xl bg-red-600 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60"
+                            >
+                                {deletingId ? 'Deleting...' : 'Delete'}
+                            </button>
+                        </div>
                     </div>
                 </div>
             )}
